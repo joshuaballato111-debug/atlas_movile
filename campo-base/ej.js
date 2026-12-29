@@ -228,14 +228,19 @@ precision highp float;uniform vec2 R;uniform float Y,U;uniform vec4 C[17];out ve
 float E(vec3 p,vec3 c,vec3 r,float g){vec3 d=p-c;float k=cos(g),s=sin(g);d.xy=vec2(k*d.x-s*d.y,s*d.x+k*d.y);float a=length(d/r),b=length(d/(r*r));return a*(a-1.)/max(b,1e-5);}
 float K(vec3 p,vec3 a,vec3 b,float r,float q){vec3 e=b-a,w=p-a;float h=clamp(dot(w,e)/dot(e,e),0.,1.);return length(w-e*h)-mix(r,q,h);}
 vec4 M(vec3 p){p.x=abs(p.x);vec4 m=vec4(9.,0.,9.,9.);float d,q;
-#define T(i) q=max(.03-abs(m.w-d),0.);m.w=min(m.w,d)-q*q*8.33;if(d<m.x){m=vec4(d,i,m.x,m.w);}else m.z=min(m.z,d);
+#define T(i) q=max(.03-abs(m.w-d),0.);m.w=min(m.w,d)-q*q*8.33;if(d<m.x){m=vec4(d,i,(m.y!=i||i==6.)?m.x:m.z,m.w);}else if(m.y!=i||i==6.)m.z=min(m.z,d);
 ${PR.map(p => (p[0] === 'e' ? `d=E(p,vec3(${p.slice(2, 5).map(n5)}),vec3(${p.slice(5, 8).map(n5)}),${n5(p[8])});` : `d=K(p,vec3(${p.slice(2, 5).map(n5)}),vec3(${p.slice(5, 8).map(n5)}),${n5(p[8])},${n5(p[9])});`) + `T(${p[1]}.)`).join('\n')}
 return m;}
-void main(){vec2 u=(gl_FragCoord.xy-.5*R)/R.y*1.92;float c=cos(Y),s=sin(Y),cu=cos(U),su=sin(U);mat3 Q=mat3(c,0,-s,0,1,0,s,0,c);vec3 f=Q*vec3(0,-su,-cu),up=Q*vec3(0,cu,-su),rt=Q*vec3(1,0,0),o=vec3(0,.915,0)+rt*u.x+up*u.y-f*1.2;float t=.6;vec4 h;bool ok=false;
-for(int i=0;i<60;i++){h=M(o+f*t);if(h.w<.0012){ok=true;break;}t+=h.w*.86;if(t>1.9)break;}
-if(!ok){O=vec4(0);return;}vec3 p=o+f*t;vec2 e=vec2(.0015,0);vec3 n=normalize(vec3(M(p+e.xyy).w-M(p-e.xyy).w,M(p+e.yxy).w-M(p-e.yxy).w,M(p+e.yyx).w-M(p-e.yyx).w));
-vec3 L=normalize(Q*vec3(-.45,.7,.75));float di=max(dot(n,L),0.),am=.5+.5*n.y,ri=pow(1.-max(dot(n,-f),0.),2.5);int id=int(h.y+.5);vec4 k=C[id];float g=smoothstep(0.,.009,h.z-h.x);
-vec3 col=k.rgb*(.26+.2*am+.72*di)*mix(.5,1.,g)+vec3(.55,.75,.95)*ri*.22+k.rgb*k.a*.35;col+=pow(max(dot(reflect(f,n),L),0.),24.)*.14;O=vec4(pow(col,vec3(.92)),1);}`;
+void main(){vec2 u=(gl_FragCoord.xy-.5*R)/R.y*1.92;float c=cos(Y),s=sin(Y),cu=cos(U),su=sin(U);mat3 Q=mat3(c,0,-s,0,1,0,s,0,c);vec3 f=Q*vec3(0,-su,-cu),up=Q*vec3(0,cu,-su),rt=Q*vec3(1,0,0),o=vec3(0,.915,0)+rt*u.x+up*u.y-f*1.2;float t=.6,px=1.92/R.y,cer=9.;vec4 h;bool ok=false;
+for(int i=0;i<80;i++){h=M(o+f*t);cer=min(cer,h.w);if(h.w<.0008){ok=true;break;}t+=h.w*.86;if(t>1.9)break;}
+float al=ok?1.:1.-smoothstep(0.,px*1.4,cer);if(al<=0.){O=vec4(0);return;}
+if(!ok){O=vec4(vec3(.545,.612,.671)*al,al);return;}
+vec3 p=o+f*t;vec2 e=vec2(.004,0);vec4 a1=M(p+e.xyy),a2=M(p-e.xyy),b1=M(p+e.yxy),b2=M(p-e.yxy),c1=M(p+e.yyx),c2=M(p-e.yyx);vec3 n=normalize(vec3(a1.w-a2.w,b1.w-b2.w,c1.w-c2.w));
+#define V(m) (m.y==h.y?m.z-m.x:m.x-m.z)
+vec3 G=vec3(V(a1)-V(a2),V(b1)-V(b2),V(c1)-V(c2))/.008;G-=n*dot(G,n);float an=(h.z-h.x)/max(length(G),.3);
+vec3 L=normalize(Q*vec3(-.5,.45,.75));float so=smoothstep(.02,.1,dot(n,L));int id=int(h.y+.5);vec4 k=C[id];
+float g=smoothstep(.0022,.0022+px*1.3,an);if(id==1||id==6||id==12)g*=smoothstep(.0025,.0025+px*1.3,abs(p.x));
+vec3 col=k.rgb*mix(.8,1.,so);col=mix(col*.36,col,g);O=vec4(col,1);}`;
 let cv, gl, un, yaw = .45, pit = .06, colores = null, cbSel = null, anim = 0;
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 function arma() { if (cv) return gl; cv = document.createElement('canvas'); cv.className = 'c3d'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Cuerpo en 3D. Arrastra para girarlo y toca un músculo.'); try { gl = cv.getContext('webgl2', { premultipliedAlpha: true, antialias: false, alpha: true, preserveDrawingBuffer: true }); } catch (e) {} if (!gl) return null;
@@ -253,6 +258,6 @@ function toca(cx, cy) { const r = cv.getBoundingClientRect(), prueba = (px, py) 
   for (const [a, b] of [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9], [7, 7], [-7, -7], [7, -7], [-7, 7]]) { const m = prueba(cx + a, cy + b); if (m) return m; } return ''; }
 const gira = a => { cancelAnimationFrame(anim); const de = yaw; let d = (a - de) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; if (matchMedia('(prefers-reduced-motion:reduce)').matches) { yaw = de + d; pinta(); return; } const t0 = performance.now(); const p = n => { const k = Math.min(1, (n - t0) / 450), e = 1 - (1 - k) ** 3; yaw = de + d * e; pinta(); if (k < 1) anim = requestAnimationFrame(p); }; anim = requestAnimationFrame(p); };
 const ATRAS = ['triceps', 'espalda', 'trapecio', 'lumbar', 'gluteo', 'femoral', 'pantorrilla'];
-function cuerpo3d(donde, calor, sel, tono, cb) { if (!arma()) return false; cbSel = cb; const c = new Float32Array(68); MK.forEach((m, i) => { const base = i ? hex('#7d8d9b') : hex('#566472'), v = Math.min(1, calor[m] || 0), az = hex(tono.dato), r = m && m === sel ? hex(tono.sel) : base.map((b, j) => mix(b, az[j], v * .8)); c.set([...r, m && m === sel ? 1 : 0], i * 4); }); colores = c; donde.append(cv); pinta(); return true; }
+function cuerpo3d(donde, calor, sel, tono, cb) { if (!arma()) return false; cbSel = cb; const c = new Float32Array(68); MK.forEach((m, i) => { const base = i ? hex('#8b9cab') : hex('#76879a'), v = Math.min(1, calor[m] || 0), az = hex(tono.dato), r = m && m === sel ? hex(tono.sel) : base.map((b, j) => mix(b, az[j], v * .8)); c.set([...r, m && m === sel ? 1 : 0], i * 4); }); colores = c; donde.append(cv); pinta(); return true; }
 window.EJER = { EJ, PAT, svg, fig, busca, deMusculo, variantes, cuerpo3d, gira, ATRAS, toca: (x, y) => toca(x, y), seg: p => PAT[p]?.[4] || 2.8, get yaw() { return yaw; }, set yaw(v) { yaw = v; pinta(); } };
 })();
